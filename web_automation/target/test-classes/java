@@ -1,0 +1,60 @@
+import com.microsoft.playwright.*;
+import org.testng.Assert;
+import org.testng.annotations.AfterMethod;
+import org.testng.annotations.BeforeMethod;
+import org.testng.annotations.Test;
+
+public class SauceDemoPlaywrightTests {
+    Playwright playwright;
+    Browser browser;
+    Page page;
+
+    @BeforeMethod
+    public void setup() {
+        // Initialize Playwright and Launch Chromium (Chrome) Browser
+        playwright = Playwright.create();
+        
+        // setHeadless(false) so you can actually see the browser open and run the test
+        browser = playwright.chromium().launch(new BrowserType.LaunchOptions().setHeadless(false));
+        page = browser.newPage();
+        
+        // Navigate to the practice site
+        page.navigate("https://www.saucedemo.com/");
+    }
+
+    @Test
+    public void testValidLogin() {
+        // Automating Login using Playwright's fill and click methods
+        page.fill("#user-name", "standard_user");
+        page.fill("#password", "secret_sauce");
+        page.click("#login-button");
+
+        // Validating Expected vs Actual Behavior
+        String expectedUrl = "https://www.saucedemo.com/inventory.html";
+        Assert.assertEquals(page.url(), expectedUrl, "Login failed or URL mismatch");
+    }
+
+    @Test
+    public void testInvalidLoginFormValidation() {
+        // Form Validation Test Case (Missing Password)
+        page.fill("#user-name", "standard_user");
+        page.click("#login-button");
+
+        // Validating Error Message Behavior
+        String actualError = page.locator("[data-test='error']").textContent();
+        String expectedError = "Epic sadface: Password is required";
+        
+        Assert.assertEquals(actualError, expectedError, "Error message did not match expected behavior");
+    }
+
+    @AfterMethod
+    public void teardown() {
+        // Clean up and close browser
+        if (browser != null) {
+            browser.close();
+        }
+        if (playwright != null) {
+            playwright.close();
+        }
+    }
+}
